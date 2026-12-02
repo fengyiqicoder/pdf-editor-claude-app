@@ -1,0 +1,31 @@
+<div id="app">
+ <header id="hdr">
+  <button class="ib ltoggle" id="btnLeft" title="Pages panel" aria-label="Pages panel"></button>
+  <div class="tile" id="appTile" aria-hidden="true"></div>
+  <div class="ttl"><small>PDF</small><b>PDF Editor</b><span class="fn" id="docName" data-no-i18n></span></div>
+  <button class="hbtn ghost" id="btnTools" title="Tools (⌘K)"><span class="ic-tools"></span><span class="lbl">Tools</span></button>
+  <div class="drag"></div>
+  <button class="hbtn claude" id="btnClaude" title="Ask Claude (⌘⇧Y)"><span class="ic-claude"></span><span class="lbl">Ask Claude</span></button>
+  <button class="hbtn primary" id="btnExport" title="Export PDF (⌘S)"><span class="ic-export"></span><span class="lbl">Export PDF</span></button>
+  <span class="local" title="Runs on this computer · nothing uploaded"><i></i><span class="lbl">LOCAL</span></span>
+  <button class="ib rtoggle" id="btnRight" title="Inspector" aria-label="Inspector"></button>
+ </header>
+ <div id="tip"><span class="ic-bulb"></span><p id="tipText"></p><button id="tipClose" title="Dismiss tip" aria-label="Dismiss tip"></button></div>
+ <div id="start" hidden></div>
+ <div id="work" hidden style="flex:1;display:flex;flex-direction:column;min-height:0">
+  <div class="bar" id="bar1"></div>
+  <div class="bar" id="bar2"></div>
+  <div id="main">
+   <aside id="left"></aside>
+   <section id="center"><div id="scroller" tabindex="-1"><div id="pages"></div></div></section>
+   <aside id="right"></aside>
+   <aside id="ai" hidden></aside>
+  </div>
+  <div id="org" hidden></div>
+  <div id="status"></div>
+ </div>
+ <div id="foot"><span class="dot"></span><span id="footL">Ready</span><span class="sp"></span><span class="r">Runs on this computer · nothing uploaded</span></div>
+</div>
+<div id="toasts" aria-live="polite"></div>
+<input type="file" id="fileOpen" accept="application/pdf,.pdf" multiple hidden>
+<input type="file" id="fileAny" multiple hidden>
