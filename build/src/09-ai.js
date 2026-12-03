@@ -9,14 +9,20 @@ async function getSample() {
 }
 async function limits() { const s = await getSample(); if (!s) return null; if (!limitsP) limitsP = (s.limits ? s.limits().catch(() => null) : Promise.resolve(null)); return limitsP; }
 const AI = PE.AI = {busy: false, ctl: null, msgs: [], disabled: null};
+/* shared copy (2026-12-03): inside a Claude window, Claude unavailable (no sample, or not_granted) means someone else's shared
+   artifact => open the "Make your own copy first" dialog (data/install-prompt.js) and say how to copy. Outside Claude: old wording. */
+function claudeOff(msg) { if (!(window.claude&&window.claude.use)) return msg; try { window.AppStoreCopyPrompt && window.AppStoreCopyPrompt.show(); } catch (e) {}
+  return T('Claude is switched off in this shared copy. Click Share at the top right, then Create a copy. Ask Claude works in your own copy.', '这是别人分享的副本，里面的 Claude 是关着的。点右上角的「分享」，再选「创建副本」，在你自己的副本里就能用 Ask Claude。'); }
+PE.claudeOff = claudeOff;
 function aiErr(e) {
   const c = e && e.code;
+  if (c === 'not_granted' && (window.claude&&window.claude.use)) { AI.disabled = c; return claudeOff(''); }
   if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(c)) { AI.disabled = c; return T('Claude is not available for this app (it was not allowed or is turned off for your account). Everything else keeps working.', 'Claude 在本应用中不可用（未获允许或你的账户已关闭）。其他功能照常可用。'); }
   if (c === 'rate_limited') return e.reason === 'usage_limit' ? T('You have reached your Claude usage limit. Try again later.', '你已达到 Claude 使用上限，请稍后再试。') : T('Claude is busy right now. Wait a moment and try again.', 'Claude 现在很忙，请稍等再试。');
   if (c === 'refused') return T('Claude declined this request. Try asking in a different way.', 'Claude 拒绝了这个请求。请换一种方式提问。');
   if (c === 'prompt_too_large') return T('That was too much text for one request. Ask about fewer pages.', '一次请求的文字太多。请针对更少的页面提问。');
   if (c === 'session_expired') return T('Your Claude session expired. Sign in again, then retry.', 'Claude 会话已过期，请重新登录后再试。');
-  if (c === 'images_unavailable' || c === 'image_rejected') return T('Claude cannot read images here, so text recognition is not available.', '这里 Claude 无法读取图片，因此不能识别文字。');
+  if (c === 'images_unavailable' || c === 'image_rejected') return T('Claude cannot read images here, so text recognition and attached images are not available.', '这里 Claude 无法读取图片，因此不能识别文字，也不能读附加的图片。');
   if (c === 'tools_unavailable') return T('Claude cannot make edits in this view; it can still answer questions.', '此视图中 Claude 不能编辑文档，但仍可回答问题。');
   if (c === 'empty_completion') return T('Claude returned no answer. Try a simpler request.', 'Claude 没有给出回答，请换个更简单的请求。');
   if (c === 'invalid_json') return T('Claude\'s answer was not in the expected format. Try again.', 'Claude 的回答格式不对，请重试。');
@@ -113,10 +119,11 @@ function buildPanel() {
   const inp = h('textarea', {id: 'aiin', placeholder: T('Ask about this PDF, or tell Claude what to change…', '询问这份 PDF，或告诉 Claude 要改什么…'), 'aria-label': T('Message to Claude', '给 Claude 的消息'), rows: 2});
   const send = h('button', {class: 'btn primary', id: 'aisend', 'aria-label': T('Send', '发送'), title: T('Send', '发送'), html: ic('send')});
   inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); if (!AI.busy) send.click(); } });
-  send.addEventListener('click', () => { if (AI.busy) { if (AI.ctl) AI.ctl.abort(); return; } const q = inp.value.trim(); if (!q) return; inp.value = ''; chat(q); });
-  el.append(h('div', {class: 'aihead'}, h('span', {html: ic('claude')}), h('span', {class: 'cap'}, T('Ask Claude', '询问 Claude')), h('button', {class: 'ib', title: T('New conversation', '新对话'), 'aria-label': T('New conversation', '新对话'), html: ic('plus'), onclick: () => { if (AI.busy) return; AI.msgs = []; msgs.textContent = ''; intro(); }}),
+  send.addEventListener('click', () => { if (AI.busy) { if (AI.ctl) AI.ctl.abort(); return; } const q = inp.value.trim(); if (!q && !(PE.ASKATT && PE.ASKATT.count())) return; inp.value = ''; chat(q); });
+  el.append(h('div', {class: 'aihead'}, h('span', {html: ic('claude')}), h('span', {class: 'cap'}, T('Ask Claude', '问 Claude')), h('button', {class: 'ib', title: T('New conversation', '新对话'), 'aria-label': T('New conversation', '新对话'), html: ic('plus'), onclick: () => { if (AI.busy) return; AI.msgs = []; msgs.textContent = ''; intro(); }}),
     h('button', {class: 'ib', title: T('Close', '关闭'), 'aria-label': T('Close', '关闭'), html: ic('x'), onclick: () => PE.toggleClaude(false)})), msgs, h('div', {class: 'chips'}, chips.map(([l, fn]) => h('button', {class: 'chip', onclick: () => { if (!AI.busy) fn(); }}, l))), h('div', {id: 'aiform'}, inp, send));
   intro();
+  if (PE.mountAskAttach) PE.mountAskAttach(el, inp, send);
 }
 function intro() { addMsg('bot', T('I can answer questions about this PDF with page references (click a reference to jump there), and make changes: bookmarks, form filling, redaction marks, highlights, comments, metadata, page rotation. Every change I make is one undo step.', '我可以回答关于这份 PDF 的问题并给出页码引用（点击引用即可跳转），也可以修改文档：书签、填写表单、标记密文、高亮、注释、元数据、旋转页面。我做的每次修改都是一个撤销步骤。')); }
 function addMsg(kind, text) {
@@ -142,7 +149,7 @@ function setBusy(b) { AI.busy = b; const s = $('#aisend'); if (s) { s.innerHTML 
 async function run(prompt, o = {}) {
   const sample = await getSample();
   const release = () => { if (AI.preparing) { AI.preparing = false; setBusy(false); } };
-  if (!sample) { release(); addMsg('err', T('Claude is not available here. Open this app inside Claude to use these features; everything else works without it.', '这里无法使用 Claude。请在 Claude 中打开本应用以使用这些功能；其他功能不受影响。')); return null; }
+  if (!sample) { release(); addMsg('err', claudeOff(T('Claude is not available here. Open this app inside Claude to use these features; everything else works without it.', '这里无法使用 Claude。请在 Claude 中打开本应用以使用这些功能；其他功能不受影响。'))); return null; }
   if (AI.disabled) { release(); addMsg('err', aiErr({code: AI.disabled})); return null; }
   if (AI.busy && !AI.preparing) return null;
   AI.preparing = false; setBusy(true); AI.ctl = new AbortController(); const m = o.msg || addMsg('bot-ai', T('Thinking…', '思考中…'));
@@ -157,10 +164,12 @@ async function run(prompt, o = {}) {
   } catch (e) {
     if (e && e.code === 'cancelled') { if (e.text) setMsgText(m, e.text + '\n\n' + T('(stopped)', '（已停止）')); else m.remove(); addMsg('bot', T('Stopped.', '已停止。')); return null; }
     if (e && e.code === 'refused') { m.remove(); } else if (e && e.text) setMsgText(m, e.text + '\n\n' + T('(interrupted)', '（已中断）')); else m.remove();
+    if (e && e.code === 'images_unavailable' && PE.ASKATT) PE.ASKATT.imagesUnavailable();
     addMsg('err', aiErr(e)); return null;
   } finally { setBusy(false); AI.ctl = null; }
 }
 PE.aiRun = run;
+PE.aiGetSample = getSample;
 /* one undo step for whatever a request changed */
 function withOneUndo(label, changes) {
   if (!changes.length) return false;
@@ -170,25 +179,32 @@ function withOneUndo(label, changes) {
 // ---- chat ---------------------------------------------------------------------------------------------------------
 async function chat(q) {
   if (AI.busy) return;
-  addMsg('me', q); AI.preparing = true; setBusy(true);
-  let ctx; try { ctx = await docContext(q); } catch (e) { AI.preparing = false; setBusy(false); addMsg('err', PE.errMsg(e)); return; }
+  // attachments (11-ask-attach.js): reference text before the question, images through sample's images option
+  const AA = !!(PE.ASKATT && PE.ASKATT.count()); if (!q && !AA) return;
+  if (AA && PE.ASKATT.busy()) { PE.ASKATT.note(PE.ASKATT.T('waitRead')); return; }
+  const AT = PE.ASKATT ? PE.ASKATT.take() : null; if (PE.ASKATT && !AT) PE.ASKATT.clear(); if (!q) { if (!AT) return; q = AT.question; }
+  const meEl = addMsg('me', q); if (AT && meEl) meEl.prepend(PE.ASKATT.sentChips(AT.names)); AI.preparing = true; setBusy(true);
+  // earlier attachments stay in the conversation while they fit the 150 KiB budget with the new ones (newest first)
+  const u8 = (x) => new TextEncoder().encode(x).length; const OK = new Set(); { let left = 153600 - (AT ? AT.bytes : 0); for (const m of AI.msgs.slice(-6).reverse()) { if (!m.att) continue; const b = u8(m.att); if (b <= left) { OK.add(m); left -= b; } } }
+  const attUsed = (AT ? AT.bytes : 0) + [...OK].reduce((a, m) => a + u8(m.att), 0);
+  let ctx; try { ctx = await docContext(q, attUsed ? Math.max(20000, 170000 - attUsed) : 170000); } catch (e) { AI.preparing = false; setBusy(false); addMsg('err', PE.errMsg(e)); return; }
   const lim = await limits(); const canTools = !!(lim && lim.tools);
   const fields = await formFields();
-  const hist = AI.msgs.slice(-6).map(m => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content}`).join('\n');
+  const hist = AI.msgs.slice(-6).map(m => `${m.role === 'user' ? 'User' : 'Assistant'}: ${OK.has(m) ? m.att + '\n' : m.files ? '[Files attached earlier (' + m.files.map(f => f.name).join(', ') + ') are no longer included.]\n' : ''}${m.content}`).join('\n');
   const prompt = `You are the assistant inside a PDF editor. The user has this PDF open: "${S.doc.name}", ${ctx.n} pages, current page ${S.cur + 1}.${ctx.partial ? ` Only pages ${ctx.chosen.map(i => i + 1).join(', ')} are included below (the document is long)${canTools ? '; use read_pages for others' : ''}.` : ''}${ctx.empty ? ` ${ctx.empty} pages have no text (scans; the user can run OCR).` : ''}
 ${fields.length ? `Form fields: ${JSON.stringify(fields.slice(0, 80))}\n` : ''}Document text:
 <document>${ctx.text}
 </document>
-${hist ? 'Conversation so far:\n' + hist + '\n' : ''}User: ${q}
+${hist ? 'Conversation so far:\n' + hist + '\n' : ''}${AT ? AT.block + '\n' : ''}User: ${q}
 
 Rules: Answer in ${lang()} unless the user writes in another language. Cite the page of every fact as [p. N], and when you quote exact words use [p. N: "exact words from the page"] (the quote must be copied exactly, at most 12 words). Be concise. ${canTools ? 'If the user asks you to change the document, call apply_edits with the edits, then say in one or two sentences what you changed. Never claim a change you did not make.' : 'If the user asks you to change the document, end your answer with a fenced block ```ops\n[...]\n``` containing a JSON array of edits in this format: ' + makeTools([])[1].description + ' Never claim a change you did not make.'}`;
   const changes = [];
-  const r = await run(prompt, {tools: canTools ? makeTools(changes) : undefined});
+  const r = await run(prompt, {tools: canTools ? makeTools(changes) : undefined, images: AT && AT.images.length ? AT.images : undefined});
   if (!r) { if (changes.length) withOneUndo(q.slice(0, 40), changes); return; }
   let text = r.text;
   if (!canTools) { const m = /```ops\s*([\s\S]*?)```/.exec(text); if (m) { let ops = null; try { ops = JSON.parse(m[1]); } catch (e) {} text = text.replace(m[0], '').trim(); setMsgText(r.msg, text);
       if (Array.isArray(ops)) { const res = []; for (const o of ops.slice(0, 200)) { try { res.push(await applyOp(o, changes)); } catch (e) { res.push('FAILED: ' + e.message); } } if (res.some(x => /^FAILED/.test(x))) addMsg('err', T('Some edits could not be applied: ', '部分修改无法应用：') + res.filter(x => /^FAILED/.test(x)).join('; ')); } } }
-  AI.msgs.push({role: 'user', content: q.slice(0, 2000)}, {role: 'assistant', content: text.slice(0, 4000)});
+  AI.msgs.push({role: 'user', content: q.slice(0, 2000), att: AT ? AT.block : undefined, files: AT ? AT.names : undefined}, {role: 'assistant', content: text.slice(0, 4000)});
   if (changes.length) { withOneUndo(q.slice(0, 40), changes); const c = h('div', {class: 'chg'}, '✓ ' + changes.join(' · ') + ' ', h('button', {class: 'link', onclick: () => { PE.undo(); PE.refreshPages(); toast(T('Undone.', '已撤销。')); }}, T('Undo', '撤销'))); r.msg.append(c); }
 }
 PE.aiAsk = (q) => { PE.toggleClaude(true); setTimeout(() => chat(q), 0); };
@@ -335,17 +351,17 @@ async function suggestName() {
     h('div', {class: 'acts'}, h('button', {class: 'btn primary', onclick: (e) => { e.target.disabled = true; const changes = []; applyOp({op: 'set_metadata', title: j.title, subject: j.subject, keywords: j.keywords}, changes); if (j.fileName) { S.doc.name = PE.safeName(j.fileName, '.pdf'); PE.updateTitle && PE.updateTitle(); changes.push(T('File name: ', '文件名：') + S.doc.name); } withOneUndo(T('Title and file name', '标题和文件名'), changes); m.append(h('div', {class: 'chg'}, '✓ ' + changes.join(' · '))); }}, T('Apply', '应用'))));
 }
 PE.aiMetaSuggest = async (cur, fields) => {
-  const ctx = await docContext('', 40000); const sample = await getSample(); if (!sample) { toast(T('Claude is not available here.', '这里无法使用 Claude。'), {err: true}); return; }
+  const ctx = await docContext('', 40000); const sample = await getSample(); if (!sample) { toast(claudeOff(T('Claude is not available here.', '这里无法使用 Claude。')), {err: true}); return; }
   const b = PE.busy(T('Asking Claude…', '正在询问 Claude…'), true);
-  try { const j = await sample.json(`Suggest metadata for this PDF in its own language. Return JSON {"title":"…","subject":"one sentence","keywords":"k1, k2, k3"}.\n<document>${ctx.text}\n</document>`, {signal: b.signal, modelTier: 'quick', cache: false});
+  try { const j = await sample.json(`Suggest metadata for this PDF in its own language. Return JSON {"title":"…","subject":"one sentence","keywords":"k1, k2, k3"}.\n<document>${ctx.text}\n</document>`, {signal: b.signal, modelTier: 'default', cache: false});
     for (const k of ['title', 'subject', 'keywords']) if (j && typeof j[k] === 'string') { cur[k] = j[k]; if (fields[k]) fields[k].value = j[k]; } toast(T('Suggestions filled in. Review them, then press Done.', '已填入建议，请检查后点完成。')); }
   catch (e) { toast(aiErr(e), {err: true}); } finally { PE.endBusy(); }
 };
 PE.aiDecorSuggest = async (d, k, refill) => {
-  const sample = await getSample(); if (!sample) { toast(T('Claude is not available here.', '这里无法使用 Claude。'), {err: true}); return; }
+  const sample = await getSample(); if (!sample) { toast(claudeOff(T('Claude is not available here.', '这里无法使用 Claude。')), {err: true}); return; }
   const ctx = await docContext('', 20000, [0, 1].filter(i => i < S.pages.length));
   const b = PE.busy(T('Asking Claude…', '正在询问 Claude…'), true);
-  try { const j = await sample.json(`Suggest a ${k === 'pageNumbers' ? 'page number format' : k} for this document "${S.doc.name}". Tokens available: {n} page number, {total} page count, {file}, {date}, {time}, {bates}. Return JSON ${k === 'pageNumbers' ? '{"text":"…"}' : '{"left":"…","center":"…","right":"…"}'} — short, in the document's language.\n<document>${ctx.text}</document>`, {signal: b.signal, modelTier: 'quick', cache: false});
+  try { const j = await sample.json(`Suggest a ${k === 'pageNumbers' ? 'page number format' : k} for this document "${S.doc.name}". Tokens available: {n} page number, {total} page count, {file}, {date}, {time}, {bates}. Return JSON ${k === 'pageNumbers' ? '{"text":"…"}' : '{"left":"…","center":"…","right":"…"}'} — short, in the document's language.\n<document>${ctx.text}</document>`, {signal: b.signal, modelTier: 'default', cache: false});
     if (j && typeof j === 'object') { for (const x of ['text', 'left', 'center', 'right']) if (typeof j[x] === 'string') d[k][x] = j[x].slice(0, 120); refill(); }
   } catch (e) { toast(aiErr(e), {err: true}); } finally { PE.endBusy(); }
 };

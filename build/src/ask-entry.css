@@ -1,0 +1,18 @@
+/* AskEntry v1: the one Ask Claude entry (top-right, last control of the top bar), clay colours. Use these values unchanged. */
+:root{--ask-clay-fg:#C2603F;--ask-clay-bg:rgba(217,119,87,.14);--ask-clay-hover:rgba(217,119,87,.22);--ask-clay-solid:#D97757}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ask-clay-fg:#F0A48A;--ask-clay-bg:rgba(217,119,87,.22);--ask-clay-hover:rgba(217,119,87,.32)}}
+:root[data-theme="dark"]{--ask-clay-fg:#F0A48A;--ask-clay-bg:rgba(217,119,87,.22);--ask-clay-hover:rgba(217,119,87,.32)}
+.ask-entry{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;height:28px;padding:0 12px 0 10px;border:0;border-radius:14px;background:var(--ask-clay-bg);color:var(--ask-clay-fg);font:600 13px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",system-ui,sans-serif;white-space:nowrap;cursor:pointer;-webkit-app-region:no-drag;app-region:no-drag}
+.ask-entry:hover{background:var(--ask-clay-hover)}
+.ask-entry:focus-visible{outline:2px solid var(--ask-clay-solid);outline-offset:2px}
+.ask-entry .ask-entry-ic{width:16px;height:16px;flex:none}
+.ask-entry.is-open,.ask-entry[aria-pressed="true"]{background:var(--ask-clay-solid);color:#fff}
+.ask-entry.is-narrow{width:28px;padding:0}.ask-entry.is-narrow .ask-entry-label{display:none}
+/* inside the Ask Claude panel: Send and attach in the same clay */
+.ask-clay-send{background:var(--ask-clay-solid)!important;color:#fff!important;border-color:var(--ask-clay-solid)!important}
+.aa-btn,.ask-clay-icon{color:var(--ask-clay-fg)!important}
+.aa-btn:hover{background:var(--ask-clay-bg)!important}
+/* inside the panel (part 2, last bullet): drop wash and the person's message bubble tint */
+:root{--ask-clay-wash:rgba(217,119,87,.10);--ask-clay-bubble:rgba(217,119,87,.12)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ask-clay-bubble:rgba(217,119,87,.20)}}
+:root[data-theme="dark"]{--ask-clay-bubble:rgba(217,119,87,.20)}

@@ -208,7 +208,7 @@ function menuItems(k) {
     {label: T('Compare files…', '比较文件…'), disabled: !has, run: () => PE.compareDialog()},
     {label: T('Add form field', '添加表单域'), disabled: !has, sub: [['text', T('Text field', '文本域')], ['checkbox', T('Checkbox', '复选框')], ['radio', T('Radio button', '单选按钮')], ['dropdown', T('Dropdown', '下拉列表')]].map(([v, l]) => ({label: l, run: () => { PE.toolCfg.field.ftype = v; PE.saveToolCfg(); PE.setTool('field'); }}))},
     {label: T('Flatten form fields and export…', '拼合表单域并导出…'), disabled: !has, run: () => PE.exportDialog()}];
-  if (k === 'help') return [{label: T('Shortcuts and limits', '快捷键与限制'), run: () => PE.helpDialog()}, {label: T('Ask Claude how to…', '询问 Claude 怎么做…'), sc: K('⌘⇧Y'), run: () => { if (S.pages.length) PE.toggleClaude(true); else PE.helpDialog(); }}];
+  if (k === 'help') return [{label: T('Shortcuts and limits', '快捷键与限制'), run: () => PE.helpDialog()}, {label: T('Ask Claude how to…', '问 Claude 怎么做…'), sc: K('⌘⇧Y'), run: () => { if (S.pages.length) PE.toggleClaude(true); else PE.helpDialog(); }}];
   return [];
 }
 const BP = {left: 920, right: 1180};
@@ -404,6 +404,7 @@ document.addEventListener('paste', async (e) => {
 });
 // drag and drop anywhere
 let dragDepth = 0;
+PE.dropReset = () => { dragDepth = 0; $('#dropveil')?.remove(); }; // Ask Claude pane drops (11-ask-attach.js) never reach the open-file drop
 window.addEventListener('dragenter', (e) => { if (!e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return; dragDepth++; if (!$('#dropveil')) document.body.append(h('div', {id: 'dropveil'}, T('Drop to open', '松开即可打开'))); });
 window.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) $('#dropveil')?.remove(); });
 window.addEventListener('dragover', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
@@ -431,7 +432,7 @@ function boot() {
   PE.applyTheme();
   $('#appTile').innerHTML = ic('pencil'); $('.ic-tools').outerHTML = ic('tools'); $('.ic-claude').outerHTML = ic('claude'); $('.ic-export').outerHTML = ic('export'); $('.ic-bulb').outerHTML = ic('bulb');
   $('#tipClose').innerHTML = ic('x'); $('#btnLeft').innerHTML = ic('sidebar'); $('#btnRight').innerHTML = ic('panel');
-  $('#btnClaude').title = T('Ask Claude', '询问 Claude') + ' (' + K('⌘⇧Y') + ')'; $('#btnExport').title = T('Export PDF', '导出 PDF') + ' (' + K('⌘S') + ')'; $('#btnTools').title = T('Tools', '工具') + ' (' + K('⌘K') + ')';
+  $('#btnClaude').title = T('Ask Claude', '问 Claude') + ' (' + K('⌘⇧Y') + ')'; $('#btnExport').title = T('Export PDF', '导出 PDF') + ' (' + K('⌘S') + ')'; $('#btnTools').title = T('Tools', '工具') + ' (' + K('⌘K') + ')';
   $('#btnClaude').onclick = () => PE.toggleClaude(); $('#btnExport').onclick = () => S.pages.length ? PE.exportDialog() : openFiles(); $('#btnTools').onclick = () => launcher();
   $('#btnLeft').onclick = () => { if (PE.orgOpen) return; $('#left').classList.toggle('open'); }; $('#btnRight').onclick = () => { if (PE.orgOpen) { $('#orgright')?.classList.toggle('open'); return; } $('#right').classList.toggle('open'); };
   $('#tipText').textContent = T('Highlights, comments and drawings are saved as real PDF annotations. Redaction removes only what is under the boxes, and the rest of the page keeps its text. Page changes keep bookmarks and links.', '高亮、注释和绘图保存为真正的 PDF 注释。密文只删除框下的内容，页面其余部分保留文字。页面操作保留书签和链接。');

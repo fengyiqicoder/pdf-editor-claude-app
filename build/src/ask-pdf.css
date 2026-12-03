@@ -1,0 +1,15 @@
+/* PDF Editor: the Ask Claude entry is the last control of the top bar; the pane's own things are clay (apps/ASK_ATTACH.md) */
+#hdr #btnClaude.ask-entry{margin-left:6px;height:28px}
+#hdr #btnClaude .ic-claude,#hdr #btnClaude svg.i{width:16px;height:16px;flex:none}
+#hdr #btnClaude.is-narrow{width:28px;padding:0}#hdr #btnClaude.is-narrow .ask-entry-label{display:none}
+#ai{--accentbg:rgba(217,119,87,.12);--sel:#C2603F}
+#ai .aihead .cap,#ai .aihead>span:first-child{color:var(--ask-clay-fg)}#ai .aihead svg.i{width:18px;height:18px}
+#ai .msg.me{background:rgba(217,119,87,.12)}
+#ai .msg .cite{border-color:var(--ask-clay-fg);color:var(--ask-clay-fg)}
+#ai #aiin:focus{border-color:#D97757;outline:none}
+#ai #aisend.ask-clay-send{box-shadow:2px 2px 0 var(--line)}
+#ai .aa-chips{padding:0 12px;margin:0 0 6px}#ai .aa-note{padding:0 12px}
+#ai .aa-sent{margin:0 0 6px}
+.i.ai-c,#ai .chip .i{color:var(--ask-clay-fg)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #ai{--accentbg:rgba(217,119,87,.20);--sel:#F0A48A}:root:not([data-theme="light"]) #ai .msg.me{background:rgba(217,119,87,.20)}}
+:root[data-theme="dark"] #ai{--accentbg:rgba(217,119,87,.20);--sel:#F0A48A}:root[data-theme="dark"] #ai .msg.me{background:rgba(217,119,87,.20)}

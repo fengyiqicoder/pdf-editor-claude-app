@@ -414,7 +414,7 @@ PE.present = async () => {
 };
 // ---- help & settings --------------------------------------------------------------------------------------------
 PE.helpDialog = () => {
-  const K = PE.sc; const rows = [[K('⌘O'), T('Open a PDF', '打开 PDF')], [K('⌘S'), T('Export PDF', '导出 PDF')], [K('⌘⇧Y'), T('Ask Claude (open or close the panel)', '询问 Claude（打开或关闭面板）')], [K('⌘K'), T('Tools launcher (search every command)', '工具启动器（搜索所有命令）')],
+  const K = PE.sc; const rows = [[K('⌘O'), T('Open a PDF', '打开 PDF')], [K('⌘S'), T('Export PDF', '导出 PDF')], [K('⌘⇧Y'), T('Ask Claude (open or close the panel)', '问 Claude（打开或关闭面板）')], [K('⌘K'), T('Tools launcher (search every command)', '工具启动器（搜索所有命令）')],
     [K('⌘Z') + ' / ' + K('⌘⇧Z'), T('Undo / Redo', '撤销 / 恢复')], [K('⌘C') + ' / ' + K('⌘V') + ' / ' + K('⌘D'), T('Copy / Paste / Duplicate objects', '复制 / 粘贴 / 创建副本')], ['Delete', T('Delete selection', '删除所选')], [K('⌘A'), T('Select all on page', '全选本页')],
     [K('⌘F'), T('Search text', '查找文字')], [K('⌘+') + ' / ' + K('⌘−') + ' / ' + K('⌘0'), T('Zoom in / out / actual size', '放大 / 缩小 / 实际大小')], ['PgUp / PgDn', T('Previous / next page', '上一页 / 下一页')], ['← ↑ → ↓', T('Nudge 1 pt (Shift: 10 pt)', '微移 1 磅（Shift：10 磅）')], ['Esc', T('Deselect, back to Select', '取消选择，回到选择工具')],
     ['V E T P H R X W S F', T('Select, Edit text, Add text, Pen, Highlight, Rectangle, Redact, White-out, Stamp, Form field', '选择、编辑文字、添加文字、画笔、高亮、矩形、密文、涂白、图章、表单域')], [K('⌘⇧O'), T('Organize pages (grid)', '整理页面（网格）')], [K('⌘⇧P') + ' / F5', T('Presentation mode', '演示模式')]];

@@ -44,6 +44,9 @@ html = f"""<title>PDF Editor</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 {(SRC / "style.css").read_text()}
+{(SRC / "ask_attach.css").read_text()}
+{(SRC / "ask-entry.css").read_text()}
+{(SRC / "ask-pdf.css").read_text()}
 </style>
 {body}
 {LIBTAGS}
